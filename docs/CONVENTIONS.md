@@ -130,6 +130,14 @@ stays on one host, may use plain `http` for loopback names (`localhost` and
 top-level domain ICANN reserves for private networks. The local installation names its
 containers there, such as `vv-hub.internal`. Every other host requires `https`.
 
+URL parsing follows the [WHATWG URL Standard](https://url.spec.whatwg.org/)
+through the unmodified workspace-pinned `url` library. The pin is `2.5.9`, whose
+`blob:` origin calculation accepts only an inner HTTP, HTTPS or file URL and
+returns an opaque origin for other schemes without recursion. This retains the
+patched upstream behavior for
+[RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html).
+Components still enforce their own allowed schemes and origins before access.
+
 ## Environment Variables And Flags
 
 An environment variable is `VEOVEO_<NAME>` in full words, and its command-line flag is
