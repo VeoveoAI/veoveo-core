@@ -14,8 +14,12 @@ These rules apply to veoveo-core.
   JSON wherever the shape is known.
 - Keep test logic in Rust and tool behavior in each tool's own configuration. Do not add
   a task runner or shell scripts that hold test logic.
-- Pin exact versions and image digests. When changing a pin, verify the latest stable
-  release at its source.
+- `Cargo.toml` states the oldest compatible version of each dependency, such as
+  `serde_json = "1.0.157"`, and the committed `Cargo.lock` holds the exact version every
+  build uses, so a dependency moves only when its lockfile entry is updated. Libraries
+  and programs alike state minimums, so a repository takes a dependency's fix by updating
+  its own lockfile, whatever the libraries it uses require. Pin image digests. When raising a
+  minimum or updating a lockfile entry, verify the latest stable release at its source.
 - Core is protocol-independent and names no specific server or domain. MCP code belongs
   in `veoveo-hub-sdk`; server-owned actions, audit classes and details, targets,
   schemas and tests belong in the server's repository and reach the Hub through
@@ -30,7 +34,9 @@ These rules apply to veoveo-core.
   --all-features` against a migrated database.
 - Tests that need PostgreSQL use the store fixture, which runs a private `postgres` from
   the PostgreSQL 19 programs on `PATH`.
-- Run `docker build --target check .` on macOS and on Linux before pushing. The `check`
+- Run `docker build --target check .` on Linux before pushing, and on macOS too when a
+  change affects building or running there, such as the Dockerfile's development stage
+  or platform-specific code. The `check`
   stage keeps Cargo's registry and the workspace `target/` in BuildKit cache mounts, so
   consecutive checks reuse compiled crates. These caches live only in the build host's
   BuildKit, are built by the operator from our own repositories, and are never used by

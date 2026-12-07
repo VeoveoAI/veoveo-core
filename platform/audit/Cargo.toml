@@ -8,8 +8,8 @@ publish.workspace = true
 
 [dependencies]
 # Stable releases verified from crates.io upstream metadata on 2026-09-30.
-serde_json_canonicalizer = "=0.3.2"
-ed25519-dalek = "=3.0.0"
+serde_json_canonicalizer = "0.3.2"
+ed25519-dalek = "3.0.0"
 base64.workspace = true
 veoveo-types.workspace = true
 veoveo-audit-contract = { workspace = true, features = ["postgres"] }

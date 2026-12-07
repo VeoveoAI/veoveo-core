@@ -37,40 +37,40 @@ chrono = { version = "0.4.45", default-features = false, features = ["serde", "c
 futures = "0.3.34"
 getrandom = "0.4.3"
 http = "1.5.0"
-iri-string = { version = "=0.7.14", default-features = false, features = ["std"] }
-hex = "=0.4.3"
+iri-string = { version = "0.7.14", default-features = false, features = ["std"] }
+hex = "0.4.3"
 # Local `$defs` only: audit details and schema tests resolve no remote references.
-jsonschema = { version = "=0.58.6", default-features = false }
+jsonschema = { version = "0.58.6", default-features = false }
 # AWS-LC provides constant-time RSA; the RustCrypto backend carries RUSTSEC-2023-0071.
-jsonwebtoken = { version = "=11.0.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
-object_store = { version = "=0.14.1", default-features = false, features = ["aws"] }
-proc-macro2 = "=1.0.107"
-quote = "=1.0.47"
-reqwest = { version = "=0.13.5", default-features = false }
+jsonwebtoken = { version = "11.0.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
+object_store = { version = "0.14.1", default-features = false, features = ["aws"] }
+proc-macro2 = "1.0.107"
+quote = "1.0.47"
+reqwest = { version = "0.13.5", default-features = false }
 schemars = "1.2.2"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_path_to_error = "=0.1.20"
-serde_json = "=1.0.151"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_path_to_error = "0.1.20"
+serde_json = "1.0.157"
 secrecy = "0.10.3"
-sha2 = "=0.11.0"
+sha2 = "0.11.0"
 # PostgreSQL 19 through sqlx with Rustls on ring.
 # `sqlx-toml` reads each crate's migration table settings from its `sqlx.toml`.
-sqlx = { version = "=0.9.0", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "uuid", "chrono", "json", "migrate", "macros", "sqlx-toml"] }
-syn = "=3.0.6"
+sqlx = { version = "0.9.0", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "uuid", "chrono", "json", "migrate", "macros", "sqlx-toml"] }
+syn = "3.0.6"
 tokio = "1.53.1"
 tokio-util = "0.7.19"
 # Exact qualified stable release.
-thiserror = "=2.0.21"
+thiserror = "2.0.21"
 # The maintained serde_yaml, by the YAML organization: skill frontmatter at build time.
-yaml_serde = "=0.10.7"
+yaml_serde = "0.10.7"
 tower = "0.5.3"
 tracing = "0.1.44"
-url = "=2.5.9"
-percent-encoding = "=2.3.2"
+url = "2.5.9"
+percent-encoding = "2.3.2"
 # PostgreSQL's own parser (libpg_query) for the database conformance checks; test-only.
-pg_query = "=6.2.1"
+pg_query = "6.2.1"
 uuid = { version = "1.24.1", features = ["serde", "v4", "v5", "v7"] }
-zeroize = "=1.9.1"
+zeroize = "1.9.1"
 veoveo-types = { path = "platform/types" }
 veoveo-skills = { path = "platform/skills" }
 veoveo-store = { path = "platform/store" }

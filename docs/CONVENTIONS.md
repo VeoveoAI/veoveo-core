@@ -131,7 +131,7 @@ top-level domain ICANN reserves for private networks. The local installation nam
 containers there, such as `vv-hub.internal`. Every other host requires `https`.
 
 URL parsing follows the [WHATWG URL Standard](https://url.spec.whatwg.org/)
-through the unmodified workspace-pinned `url` library. The pin is `2.5.9`, whose
+through the unmodified `url` library, at least `2.5.9`, whose
 `blob:` origin calculation accepts only an inner HTTP, HTTPS or file URL and
 returns an opaque origin for other schemes without recursion. This retains the
 patched upstream behavior for
