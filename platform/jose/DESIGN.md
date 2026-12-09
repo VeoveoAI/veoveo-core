@@ -2,8 +2,9 @@
 
 `veoveo-jose` signs and verifies every Veoveo token: a compact JWS signed with ML-DSA-87,
 the one signature algorithm of the architecture's
-[cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography). The Hub, the SDK, servers and
-`veoveo-oauth` use it; Lore and OpenShell verify the same tokens with their own code.
+[cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography). The Hub, the SDK, servers,
+`veoveo-oauth` and the installer use it, and so do the Lore and OpenShell forks, which keep
+jsonwebtoken only for outside identity providers that sign classically.
 
 ## Standards And Protocols
 
@@ -28,7 +29,9 @@ by its thumbprint. Debug output carries only that `kid`. A `VerifyingKey` admits
 claims as JSON, and the signature. `Jws::parse` splits a token into three base64url parts
 without padding, reads the header and admits only a 4,627-byte signature. Only the header
 may be read before `Jws::verify`, and only to choose the key; `verify` refuses a key the
-header does not name. `verify_claims` admits a JSON object.
+header does not name. Because a key's `kid` is its thumbprint, an outside issuer's
+ML-DSA-87 key verifies only when the issuer also names it by its thumbprint.
+`verify_claims` admits a JSON object.
 
 `Validation` checks the required claims, `iss`, `aud` and the types of `exp`, `nbf` and
 `iat`. Given the time, it checks `exp` and `nbf` whenever present, with no leeway: a token
