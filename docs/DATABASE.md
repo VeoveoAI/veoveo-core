@@ -11,7 +11,7 @@ grants that Postgres enforces.
 | Standard or interface | Profile |
 |---|---|
 | [PostgreSQL 19](https://www.postgresql.org/docs/19/) | Server 19.0, the latest stable release. Core needs no extension, only the server's built-in features listed here, so the image is the installation's choice; tests run the same major version from the PGDG packages |
-| PostgreSQL frontend/backend protocol | Through [sqlx](https://docs.rs/sqlx/0.9.0) 0.9.0 with Rustls; every static query is checked at compile time against the migrated schema |
+| PostgreSQL frontend/backend protocol | Through [sqlx](https://docs.rs/sqlx/0.9.1) 0.9.1 with Rustls on AWS-LC (`tls-rustls-aws-lc-rs-native-roots`), verifying against the platform's trust roots; every static query is checked at compile time against the migrated schema. sqlx builds its own TLS configuration rather than the process's, so it offers `X25519MLKEM768` and the server's [cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography) settles on that hybrid |
 | SQL migrations | sqlx `Migrator`, one migration set for the kernel schemas and one per server schema, checksummed and applied under the migrator's advisory lock; `platform/store/sqlx.toml` names the kernel history table |
 | `LISTEN` / `NOTIFY` | Change notifications; payloads are JSON objects under 8,000 bytes |
 | Advisory locks | Process instance liveness, singleton election and first-time identity creation |
