@@ -38,3 +38,15 @@ such as `typ` and `jti` are the caller's to check.
 
 The test vector is the ML-DSA-87 example of RFC 9964 Appendix A.1: the all-zero seed
 derives its public key and `kid`, and its JWS verifies.
+
+## Choice Of Implementation
+
+jsonwebtoken, which verifies tokens from outside identity providers, has no ML-DSA and
+refuses a token whose header names `ML-DSA-87`. Of the crates that implement RFC 9964,
+[jwt-simple](https://crates.io/crates/jwt-simple) is the established one. It was declined:
+it signs ML-DSA with BoringSSL, or with a pure-Rust backend, and links the classical
+algorithms the profile excludes. This crate instead builds on aws-lc-rs, which every Veoveo
+binary already links for TLS. One cryptographic library then serves both TLS and
+signatures, and no excluded algorithm is linked. The cost is owning the format code, which
+the RFC 9964 test vector and this crate's tests hold. Crates on RustCrypto's pre-1.0
+`ml-dsa` were declined for the same reason.
