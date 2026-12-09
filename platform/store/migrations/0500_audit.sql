@@ -18,12 +18,12 @@ AS $$
             AND valid_partition.partition !~ '[[:cntrl:]]')
 $$;
 
--- A digest in `sha256:<lowercase hex>` form.
+-- A digest in `sha384:<lowercase hex>` form.
 CREATE FUNCTION audit.valid_digest(digest text) RETURNS boolean
 LANGUAGE sql IMMUTABLE STRICT
 SET search_path = pg_catalog, pg_temp
 AS $$
-    SELECT valid_digest.digest ~ '^sha256:[0-9a-f]{64}$'
+    SELECT valid_digest.digest ~ '^sha384:[0-9a-f]{96}$'
 $$;
 
 -- An audit class as the owner that records it declared it. The class is

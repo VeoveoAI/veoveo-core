@@ -346,7 +346,7 @@ filters that produced it, so a cursor from another scope fails to parse. Deletes
 | Timestamps | `timestamptz` |
 | Counters and sizes | `bigint` with a `CHECK` for the admitted range |
 | Open JSON payloads | `jsonb` |
-| Digests | `text` in `sha256:<hex>` form |
+| Digests | `text` in `<algorithm>:<hex>` form, checked for the column's algorithm |
 
 Rust types bind through `sqlx::Type`. `#[vocabulary(postgres)]` and the `id`
 attribute's `postgres` capability generate the bindings, so domain types stay typed until

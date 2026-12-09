@@ -5,16 +5,16 @@
 | Boundary | Profile |
 |---|---|
 | NIST SP 800-53 Rev. 5 AU-3 | Every record carries what type of event occurred (its class), when (its occurrence time), where (its source server and request), the source (request, trace and peer), the outcome, and the identity of the actor, the acting server and the target. AU-3(1) additional information travels in the owner's detail, and AU-3(3) limits it: details never hold payloads, tokens or secrets |
-| NIST SP 800-53 Rev. 5 AU-9(3) and AU-10 | Records are sealed into Ed25519-signed blocks over a hash chain in `veoveo-audit` |
+| NIST SP 800-53 Rev. 5 AU-9(3) and AU-10 | Records are sealed into ML-DSA-87-signed blocks over a SHA-384 hash chain in `veoveo-audit` |
 | [OCSF 1.9.0](https://schema.ocsf.io/1.9.0/) | Field mapping of the envelope: class to `class_uid` and `activity_id` as each owner declares them, outcome to `status_id` and the Security Control profile's `action_id`, reason to `status_code`, acting server to `actor.application`, target to `resources`, tenant to `metadata.tenant_uid`, request to `metadata.correlation_uid` and the sealed position to `metadata.sequence`; acting Task and details travel in an OCSF extension |
 | RFC 3986 | Targets: absolute URIs without a fragment, at most 2048 bytes; a Task is its RFC 9562 UUID URN |
 | RFC 9562 | Canonical UUIDv7 record and HTTP request identities |
 | W3C Trace Context | Nonzero lowercase 32-hex trace IDs and 16-hex span IDs |
-| RFC 9162, RFC 8785 and RFC 8032 | Typed block heads with decimal-string block sequences and record positions, Merkle roots and Ed25519 signatures |
+| RFC 9162, RFC 8785 and FIPS 204 | Typed block heads with decimal-string block sequences and record positions, SHA-384 Merkle roots and 4,627-byte ML-DSA-87 signatures in lowercase hex |
 | JSON Schema draft 2020-12 | Owner detail schemas, stored with their class as documentation for readers; writers check none |
 | RFC 3339 and JSON | Typed timestamps, tagged closed enums and checked deserialization |
 | `https://veoveo.ai/formats/audit-record` | One record shape across producers and readers |
-| `https://veoveo.ai/formats/audit-block` | Signed block heads, members and checkpoints |
+| `https://veoveo.ai/formats/audit-seal` | Signed block heads, members and checkpoints |
 | PostgreSQL 19 through sqlx 0.9.1 | The `postgres` feature only: `text` bindings for `AuditClass`, `AuditOutcome`, `AuditReason`, `AuditTarget`, `AuditExportRejection` and `AuditTraceId`, a `uuid` binding for `AuditRecordId`, and `audit.append` for transactional appends |
 
 This library defines the audit record envelope and the registry of owner-declared

@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};
-use veoveo_types::Sha256Digest;
+use veoveo_types::Sha384Digest;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("invalid audit integrity value")]
@@ -115,8 +115,8 @@ pub struct AuditBlockMember {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum AuditBlockFormat {
-    #[serde(rename = "https://veoveo.ai/formats/audit-block")]
-    AuditBlock,
+    #[serde(rename = "https://veoveo.ai/formats/audit-seal")]
+    AuditSeal,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -127,32 +127,34 @@ pub struct AuditBlockHead {
     pub first_position: AuditPosition,
     pub last_position: AuditPosition,
     pub members: Vec<AuditBlockMember>,
-    pub root: Sha256Digest,
-    pub previous: Option<Sha256Digest>,
-    /// SHA-256 of the raw Ed25519 public key identifies a dedicated audit key.
-    pub key_id: Sha256Digest,
+    pub root: Sha384Digest,
+    pub previous: Option<Sha384Digest>,
+    /// SHA-384 of the raw ML-DSA-87 public key identifies a dedicated audit key.
+    pub key_id: Sha384Digest,
     pub sealed_at: DateTime<Utc>,
 }
 
-/// A signature has exactly 64 bytes, represented as lowercase hex in JSON.
+/// An ML-DSA-87 signature (FIPS 204) has exactly 4,627 bytes, represented as lowercase
+/// hex in JSON.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "String", into = "String")]
 pub struct AuditSignature(String);
 impl AuditSignature {
-    pub fn from_bytes(value: [u8; 64]) -> Self {
+    pub const LEN: usize = 4627;
+    pub fn from_bytes(value: &[u8; Self::LEN]) -> Self {
         use fmt::Write;
-        let mut hex = String::with_capacity(128);
+        let mut hex = String::with_capacity(Self::LEN * 2);
         for byte in value {
             write!(hex, "{byte:02x}").expect("String write");
         }
         Self(hex)
     }
-    pub fn to_bytes(&self) -> [u8; 64] {
-        let mut bytes = [0; 64];
-        for (index, byte) in bytes.iter_mut().enumerate() {
-            *byte = u8::from_str_radix(&self.0[index * 2..index * 2 + 2], 16).expect("checked hex");
-        }
-        bytes
+    pub fn to_bytes(&self) -> Vec<u8> {
+        (0..Self::LEN)
+            .map(|index| {
+                u8::from_str_radix(&self.0[index * 2..index * 2 + 2], 16).expect("checked hex")
+            })
+            .collect()
     }
 }
 impl fmt::Debug for AuditSignature {
@@ -163,7 +165,7 @@ impl fmt::Debug for AuditSignature {
 impl TryFrom<String> for AuditSignature {
     type Error = AuditIntegrityValueError;
     fn try_from(value: String) -> Result<Self, Self::Error> {
-        if value.len() != 128
+        if value.len() != Self::LEN * 2
             || !value
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -182,7 +184,7 @@ impl From<AuditSignature> for String {
 #[serde(deny_unknown_fields)]
 pub struct AuditBlock {
     pub head: AuditBlockHead,
-    pub head_hash: Sha256Digest,
+    pub head_hash: Sha384Digest,
     pub signature: AuditSignature,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -190,7 +192,7 @@ pub struct AuditBlock {
 pub struct AuditCheckpoint {
     pub partition: AuditPartition,
     pub sequence: AuditBlockSequence,
-    pub head_hash: Sha256Digest,
+    pub head_hash: Sha384Digest,
     pub last_position: AuditPosition,
 }
 impl AuditBlock {

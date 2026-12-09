@@ -108,8 +108,10 @@ thumbprint. Veoveo uses no unregistered URN namespace.
 
 Every generated identifier, including `jti`, is a UUIDv7. W3C Trace Context trace and
 span identifiers follow that specification instead. JSON timestamps use RFC 3339;
-OAuth and JWT members use NumericDate as their specifications require. Every digest is
-written `sha256:<lowercase hex>`.
+OAuth and JWT members use NumericDate as their specifications require. A digest is
+written `<algorithm>:<lowercase hex>`. A hash Veoveo chooses is SHA-384, written
+`sha384:`, as the [cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography) requires; `sha256:` is
+written where a format fixes SHA-256, such as OCI image digests.
 
 Deployment identities are canonical lowercase UUIDv7s, separate from tenant and
 principal identities; a deployment identifies one admitted instance of a

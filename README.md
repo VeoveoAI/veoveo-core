@@ -60,7 +60,7 @@ the PostgreSQL 19 programs on `PATH`. The `dev` image installs the PGDG
 ## Dependency Policy
 
 `deny.toml` allows Git dependencies only from the `VeoveoAI` organization; core itself
-has none. JWT signatures use AWS-LC. sqlx 0.9.1 connects to PostgreSQL over Rustls on
+has none. JWT and audit signatures use AWS-LC. sqlx 0.9.1 connects to PostgreSQL over Rustls on
 AWS-LC and trusts the platform's root certificates.
 
 ## Development Environment

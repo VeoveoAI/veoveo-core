@@ -81,7 +81,7 @@ mod vocabulary;
 
 pub use access_grant::AccessGrant;
 pub use authority::{AccessLevel, InvocationAuthority};
-pub use digest::{Sha256Digest, Sha256DigestError};
+pub use digest::{Sha256Digest, Sha256DigestError, Sha384Digest, Sha384DigestError};
 pub use error::IdentifierError;
 pub use execution::{BuildId, DeploymentId};
 pub use https_url::{HttpsUrl, HttpsUrlError, is_local_host};

@@ -1,20 +1,23 @@
-//! RFC 8785 canonicalization, RFC 9162 Merkle trees and Ed25519 block signatures.
+//! RFC 8785 canonicalization, RFC 9162 Merkle trees over SHA-384 and ML-DSA-87 block
+//! signatures (FIPS 204).
+use aws_lc_rs::signature::{KeyPair, ML_DSA_87, ML_DSA_87_SIGNING, ParsedPublicKey, PqdsaKeyPair};
 use base64::Engine;
 use chrono::{DateTime, TimeDelta, Utc};
-use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha384};
 use std::collections::{BTreeMap, BTreeSet};
 use veoveo_audit_contract::*;
-use veoveo_types::Sha256Digest;
+use veoveo_types::Sha384Digest;
 
-const HEAD_DOMAIN: &[u8] = b"https://veoveo.ai/formats/audit-block\0";
+const HEAD_DOMAIN: &[u8] = b"https://veoveo.ai/formats/audit-seal\0";
+/// An ML-DSA-87 public key (FIPS 204) has exactly 2,592 bytes.
+pub const AUDIT_PUBLIC_KEY_LEN: usize = 2592;
 const MAX_EXACT_JSON_INTEGER: u64 = (1u64 << 53) - 1;
 const MAX_BLOCK_RECORDS: usize = 4096;
 
 #[derive(Debug, thiserror::Error)]
 pub enum IntegrityError {
-    #[error("audit signing key must be a base64-encoded 32-byte Ed25519 seed")]
+    #[error("audit signing key must be a base64-encoded 32-byte ML-DSA-87 seed")]
     KeyFormat,
     #[error("audit JSON cannot be canonicalized")]
     Canonicalization,
@@ -66,14 +69,14 @@ pub fn canonical_bytes<T: Serialize>(value: &T) -> Result<Vec<u8>, IntegrityErro
     check_numbers(&json)?;
     serde_json_canonicalizer::to_vec(&json).map_err(|_| IntegrityError::Canonicalization)
 }
-fn hash(parts: &[&[u8]]) -> [u8; 32] {
-    let mut digest = Sha256::new();
+fn hash(parts: &[&[u8]]) -> [u8; 48] {
+    let mut digest = Sha384::new();
     for part in parts {
         digest.update(part);
     }
     digest.finalize().into()
 }
-fn merkle(leaves: &[[u8; 32]]) -> [u8; 32] {
+fn merkle(leaves: &[[u8; 48]]) -> [u8; 48] {
     match leaves.len() {
         0 => hash(&[b""]),
         1 => leaves[0],
@@ -85,20 +88,21 @@ fn merkle(leaves: &[[u8; 32]]) -> [u8; 32] {
 }
 /// The Merkle root over records' canonical bytes. A decoded record and the stored
 /// record it came from have the same bytes, so either yields the sealed root.
-pub fn record_root<R: AuditSealedRecord>(records: &[R]) -> Result<Sha256Digest, IntegrityError> {
+pub fn record_root<R: AuditSealedRecord>(records: &[R]) -> Result<Sha384Digest, IntegrityError> {
     let leaves = records
         .iter()
         .map(|record| canonical_bytes(record).map(|bytes| hash(&[&[0], &bytes])))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(Sha256Digest::from_bytes(merkle(&leaves)))
+    Ok(Sha384Digest::from_bytes(merkle(&leaves)))
 }
 fn signed_head(head: &AuditBlockHead) -> Result<Vec<u8>, IntegrityError> {
     let mut bytes = HEAD_DOMAIN.to_vec();
     bytes.extend(canonical_bytes(head)?);
     Ok(bytes)
 }
-/// Holds a dedicated audit seed. Debug never includes key material.
-pub struct AuditSigningKey(SigningKey);
+/// Holds a dedicated audit key, expanded from its 32-byte ML-DSA-87 seed. Debug never
+/// includes key material.
+pub struct AuditSigningKey(PqdsaKeyPair);
 impl std::fmt::Debug for AuditSigningKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AuditSigningKey")
@@ -121,13 +125,24 @@ impl AuditSigningKey {
         Ok(Self::from_seed(&seed))
     }
     pub fn from_seed(seed: &[u8; 32]) -> Self {
-        Self(SigningKey::from_bytes(seed))
+        Self(
+            PqdsaKeyPair::from_seed(&ML_DSA_87_SIGNING, seed)
+                .expect("every 32-byte seed expands to an ML-DSA-87 key"),
+        )
     }
-    pub fn public_key(&self) -> [u8; 32] {
-        self.0.verifying_key().to_bytes()
+    /// The raw 2,592-byte ML-DSA-87 public key.
+    pub fn public_key(&self) -> &[u8] {
+        self.0.public_key().as_ref()
     }
-    pub fn key_id(&self) -> Sha256Digest {
-        Sha256Digest::from_bytes(hash(&[&self.public_key()]))
+    pub fn key_id(&self) -> Sha384Digest {
+        Sha384Digest::from_bytes(hash(&[self.public_key()]))
+    }
+    fn sign(&self, message: &[u8]) -> Result<AuditSignature, IntegrityError> {
+        let mut signature = [0u8; AuditSignature::LEN];
+        self.0
+            .sign(message, &mut signature)
+            .map_err(|_| IntegrityError::Signature)?;
+        Ok(AuditSignature::from_bytes(&signature))
     }
     /// Sign `records`, in commit order, as the block after `previous`. Each record takes
     /// the partition position after the one before it.
@@ -158,7 +173,7 @@ impl AuditSigningKey {
             });
         }
         let head = AuditBlockHead {
-            format: AuditBlockFormat::AuditBlock,
+            format: AuditBlockFormat::AuditSeal,
             partition,
             sequence,
             first_position: first,
@@ -173,8 +188,8 @@ impl AuditSigningKey {
         let bytes = signed_head(&head)?;
         Ok(AuditBlock {
             head,
-            head_hash: Sha256Digest::from_bytes(hash(&[&bytes])),
-            signature: AuditSignature::from_bytes(self.0.sign(&bytes).to_bytes()),
+            head_hash: Sha384Digest::from_bytes(hash(&[&bytes])),
+            signature: self.sign(&bytes)?,
         })
     }
 }
@@ -214,14 +229,16 @@ fn check_members<R: AuditSealedRecord>(
     Ok(())
 }
 #[derive(Default)]
-pub struct AuditKeyRing(BTreeMap<Sha256Digest, VerifyingKey>);
+pub struct AuditKeyRing(BTreeMap<Sha384Digest, ParsedPublicKey>);
 impl AuditKeyRing {
-    pub fn insert(&mut self, key: [u8; 32]) -> Result<Sha256Digest, IntegrityError> {
-        let id = Sha256Digest::from_bytes(hash(&[&key]));
-        let public = VerifyingKey::from_bytes(&key).map_err(|_| IntegrityError::UnknownKey)?;
-        if public.is_weak() {
+    /// Trust a raw 2,592-byte ML-DSA-87 public key.
+    pub fn insert(&mut self, key: &[u8]) -> Result<Sha384Digest, IntegrityError> {
+        if key.len() != AUDIT_PUBLIC_KEY_LEN {
             return Err(IntegrityError::UnknownKey);
         }
+        let public =
+            ParsedPublicKey::new(&ML_DSA_87, key).map_err(|_| IntegrityError::UnknownKey)?;
+        let id = Sha384Digest::from_bytes(hash(&[key]));
         self.0.insert(id.clone(), public);
         Ok(id)
     }
@@ -289,7 +306,7 @@ impl<'a> AuditVerifier<'a> {
             return Err(IntegrityError::RecordHash);
         }
         let bytes = signed_head(head)?;
-        if Sha256Digest::from_bytes(hash(&[&bytes])) != block.head_hash {
+        if Sha384Digest::from_bytes(hash(&[&bytes])) != block.head_hash {
             return Err(IntegrityError::HeadHash);
         }
         let key = self
@@ -297,7 +314,7 @@ impl<'a> AuditVerifier<'a> {
             .0
             .get(&head.key_id)
             .ok_or(IntegrityError::UnknownKey)?;
-        key.verify_strict(&bytes, &Signature::from_bytes(&block.signature.to_bytes()))
+        key.verify_sig(&bytes, &block.signature.to_bytes())
             .map_err(|_| IntegrityError::Signature)?;
         let mut findings = Vec::new();
         for record in records {
@@ -410,7 +427,7 @@ mod tests {
             Err(IntegrityError::Membership)
         ));
         let mut forged = block.clone();
-        forged.signature = AuditSignature::from_bytes([0; 64]);
+        forged.signature = AuditSignature::from_bytes(&[0; AuditSignature::LEN]);
         assert!(matches!(
             verify(&forged, &records),
             Err(IntegrityError::Signature)
@@ -539,6 +556,37 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_seal_is_one_ml_dsa_87_signature_over_sha_384() {
+        let key = AuditSigningKey::from_seed(&[11; 32]);
+        assert_eq!(key.public_key().len(), AUDIT_PUBLIC_KEY_LEN);
+        let block = key
+            .seal(AuditPartition::Installation, None, &[fixture()], Utc::now())
+            .unwrap();
+        assert_eq!(block.signature.to_bytes().len(), AuditSignature::LEN);
+        assert!(block.head_hash.as_str().starts_with("sha384:"));
+        assert_eq!(block.head.key_id, key.key_id());
+        // Another key's signature over the same head does not verify.
+        let other = AuditSigningKey::from_seed(&[12; 32]);
+        let mut keys = AuditKeyRing::default();
+        keys.insert(other.public_key()).unwrap();
+        let mut forged = block.clone();
+        forged.head.key_id = other.key_id();
+        assert!(
+            AuditVerifier::new(&keys, AuditPartition::Installation, None, TimeDelta::zero())
+                .unwrap()
+                .verify(&forged, &[fixture()])
+                .is_err()
+        );
+        // An Ed25519 key or signature is not an audit key or seal.
+        assert!(matches!(
+            AuditKeyRing::default().insert(&[1; 32]),
+            Err(IntegrityError::UnknownKey)
+        ));
+        assert!(
+            serde_json::from_value::<AuditSignature>(serde_json::json!("00".repeat(64))).is_err()
+        );
+    }
     #[test]
     fn canonicalization_never_rounds_large_positions() {
         let stamp = AuditPosition::new(117_300_000_000_000_001).unwrap();

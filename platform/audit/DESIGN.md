@@ -16,10 +16,10 @@ singletons and query style.
 | `LISTEN` / `NOTIFY` | `kernel.notify_change` on the `audit` channel; records carry their identity as the key, blocks their partition; the tenant member is always null |
 | Advisory locks | The sealer holds the `audit.sealer` singleton through `veoveo-store` |
 | SQLSTATE | `VV501` reused identity, `VV503` block or intent disagreement, `VV504` recorded export refusal |
-| RFC 9162, RFC 8785 and RFC 8032 | Merkle roots over canonical record bytes, JCS block heads and Ed25519 signatures |
+| RFC 9162, RFC 8785 and FIPS 204 | Merkle roots over canonical record bytes with SHA-384, JCS block heads and ML-DSA-87 signatures, the architecture's [cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography) |
 | RFC 9562, W3C Trace Context, RFC 3339 | Record and request identities, trace and span identities, timestamps |
 | `https://veoveo.ai/formats/audit-record` | The record a producer signs off on, stored as the draft document |
-| `https://veoveo.ai/formats/audit-block` | Signed block heads and the signature domain separator |
+| `https://veoveo.ai/formats/audit-seal` | Signed block heads and the signature domain separator |
 | `https://veoveo.ai/formats/audit-key-transition-qualification` | The counts the key-transition test prints; it carries no signing material |
 
 Export protocols are in the [export design](src/export/DESIGN.md).
@@ -110,6 +110,12 @@ the partition position after the one before it, starting at 1, so positions have
 gaps across blocks. One transaction inserts the blocks, advances each partition head
 from its previous sequence and hash, and moves the sealed position from the value the
 pass read.
+
+Each block head is signed once, with ML-DSA-87; a seal carries no second signature. The
+signing key is a 32-byte ML-DSA-87 seed, from which the sealer expands the key pair. Its
+public key is the raw 2,592-byte encoding, and the head names it by the SHA-384 of those
+bytes. Leaves, interior nodes, the head hash and each previous-head link are SHA-384,
+written `sha384:<hex>`.
 
 The sealer signs records as stored. It admits each candidate's envelope and leaves its
 target and detail as the owner wrote them, and each Merkle leaf hashes the canonical

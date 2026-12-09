@@ -12,10 +12,10 @@ use crate::{
 };
 use futures::StreamExt;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha384};
 use std::{io::Write, sync::Arc, time::Duration};
 use veoveo_audit_contract::*;
-use veoveo_types::Sha256Digest;
+use veoveo_types::Sha384Digest;
 const MAX_CONTENT_BYTES: usize = 32 * 1024 * 1024;
 const MAX_SEAL_BYTES: usize = 2 * 1024 * 1024;
 
@@ -53,8 +53,8 @@ impl ExportError {
         }
     }
 }
-fn digest(bytes: &[u8]) -> Sha256Digest {
-    Sha256Digest::from_bytes(Sha256::digest(bytes).into())
+fn digest(bytes: &[u8]) -> Sha384Digest {
+    Sha384Digest::from_bytes(Sha384::digest(bytes).into())
 }
 fn successful(status: reqwest::StatusCode) -> Result<(), ExportError> {
     if status.is_success() {

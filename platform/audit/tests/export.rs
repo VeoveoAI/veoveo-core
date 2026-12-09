@@ -4,7 +4,7 @@ mod support;
 use std::{num::NonZeroU32, sync::Arc, time::Duration};
 use support::{AuditDb, draft, note, seal_all, within};
 use veoveo_audit::{integrity::AuditSigningKey, sealer::AuditSealer, *};
-use veoveo_types::Sha256Digest;
+use veoveo_types::Sha384Digest;
 
 fn read(count: u32) -> AuditDraft {
     draft(note(count))
@@ -51,12 +51,12 @@ async fn intents_receipts_and_refusals_fence_retention_across_replicas() {
             .await
             .unwrap()
             .remove(0);
-        let first = AuditDestinationId::from_configuration_hash(Sha256Digest::from_bytes([1; 32]));
-        let second = AuditDestinationId::from_configuration_hash(Sha256Digest::from_bytes([2; 32]));
+        let first = AuditDestinationId::from_configuration_hash(Sha384Digest::from_bytes([1; 48]));
+        let second = AuditDestinationId::from_configuration_hash(Sha384Digest::from_bytes([2; 48]));
         let destinations = vec![first.clone(), second.clone()];
         let payload = AuditExportPayload {
-            content: Sha256Digest::from_bytes([3; 32]),
-            seal: Sha256Digest::from_bytes([4; 32]),
+            content: Sha384Digest::from_bytes([3; 48]),
+            seal: Sha384Digest::from_bytes([4; 48]),
         };
         let cutoff = chrono::Utc::now() + chrono::TimeDelta::days(1);
         assert!(
@@ -74,7 +74,7 @@ async fn intents_receipts_and_refusals_fence_retention_across_replicas() {
         }
         assert!(!sealer.retire(&block, cutoff, &destinations).await.unwrap());
         let different = AuditExportPayload {
-            content: Sha256Digest::from_bytes([5; 32]),
+            content: Sha384Digest::from_bytes([5; 48]),
             ..payload.clone()
         };
         assert!(matches!(

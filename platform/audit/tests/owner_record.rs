@@ -65,7 +65,7 @@ fn literal_owner_record_hash() {
         .from_str(include_str!("../testdata/owner-record.json"))
         .unwrap();
     assert_eq!(
-        record_root(&[record]).unwrap().hex(),
-        "40ac40b8d8106cd681d4c408c44c9d2f8e2b737857f247436d59d4939fa0e700"
+        record_root(&[record]).unwrap().as_str(),
+        "sha384:b6a8109a79311586392d36d19caa955126fde8de463c0de28564fe0b308083425e19819b7df4b37c0b199b139172e567"
     );
 }

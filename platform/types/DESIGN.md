@@ -20,6 +20,7 @@
 | Task operation names | Veoveo names contain 1–128 ASCII bytes: a lowercase initial letter followed by lowercase letters, digits, dots, underscores or hyphens. Validation establishes syntax, not implementation or authority. |
 | Registered action names | `ActionName` admits 1–128 ASCII bytes with the same lexical rules as Task operation names. Action registration binds an owner's closed vocabulary to one registry; the name alone cannot establish that binding. |
 | SHA-256 provenance strings | `Sha256Digest` serializes as `sha256:` followed by 64 lowercase hexadecimal digits. Explicit `sha256_hex` Serde adapters serve fields whose owner declares bare lowercase hex. The type validates supplied digests and performs no hashing. |
+| SHA-384 digests | `Sha384Digest` serializes as `sha384:` followed by 96 lowercase hexadecimal digits: the hash of the [cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography), wherever Veoveo chooses the hash. Like `Sha256Digest`, it validates supplied digests and performs no hashing. |
 | Native Task UUIDs, RFC 9562 | `TaskId` generates UUIDv7 and preserves the UUID parser and Serde profile from `uuid` 1.25.0; parsing does not establish a version, Task existence, or authority |
 
 ## Timestamp Schema Carrier
@@ -94,8 +95,8 @@ snake_case; resource URI text keeps its admitted profile.
 ## Ownership And Dependencies
 
 `veoveo-types` owns `ScopeName`, `ResourceScheme`, `ResourceUri`, `IdentifierError`,
-`Sha256Digest`, `Sha256DigestError`, `HttpsUrl` and `HttpsUrlError`. A digest can be constructed from a checked
-32-byte SHA-256 output without parsing text; the type performs no hashing. `ResourceUriParts`, `ResourceUriBuilder`,
+`Sha256Digest`, `Sha256DigestError`, `Sha384Digest`, `Sha384DigestError`, `HttpsUrl` and `HttpsUrlError`. A digest can be constructed from a checked
+32-byte SHA-256 or 48-byte SHA-384 output without parsing text; neither type performs hashing. `ResourceUriParts`, `ResourceUriBuilder`,
 `UriAuthority`, `UriSegment`, and `ResourceUriError` implement concrete component handling.
 `ResourceUriBuilder::from_parts` extends checked addresses while preserving their
 existing query pairs and rejecting duplicate added names.

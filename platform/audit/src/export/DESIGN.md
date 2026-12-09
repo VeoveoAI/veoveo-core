@@ -8,7 +8,7 @@
 | [S3 PutObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html) and [GetObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) | SigV4, conditional object creation, SHA-256 request checksum and downloaded-byte reconciliation; optional Object Lock compliance mode |
 | [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) | JSON Logs requests, string-encoded nanosecond timestamps, hexadecimal trace/span IDs and explicit collector acknowledgement |
 | `veoveo.audit.export/v1` | Destination identity includes the wire mapping version and public destination configuration |
-| RFC 8785, RFC 9162 and RFC 8032 | The companion JSON object contains the canonical signed audit block; its member records are preserved in each OCSF event |
+| RFC 8785, RFC 9162 and FIPS 204 | The companion JSON object contains the canonical signed audit block; its member records are preserved in each OCSF event |
 
 ## Configuration And Ownership
 
@@ -42,7 +42,8 @@ partition and sequence and rotates partitions by last delivery time; it never sc
 already exported block history. No request handler waits for export.
 
 Before sending data, the exporter checks the block's record root and commits its
-destination and both payload hashes through `audit.record_export`. The intent, the
+destination and both payload hashes through `audit.record_export`. Destination identities
+and payload hashes are SHA-384; only the S3 request checksum is SHA-256, as S3 defines it. The intent, the
 receipt and a refusal are written on the connection that holds the sealer role, so a
 replica that lost the role cannot record them. Repeating an intent with different hashes
 fails. A receipt marks the intent delivered and advances the destination's partition

@@ -8,7 +8,7 @@ use veoveo_audit_contract::{
     AuditPartition, AuditPosition, AuditQuery, AuditReadScope, AuditReason, AuditRecord,
     AuditRecordId, AuditStoredRecord, AuditTarget, AuditTraceId, AuditValidationError,
 };
-use veoveo_types::{PrincipalId, Sha256Digest};
+use veoveo_types::{PrincipalId, Sha384Digest};
 
 /// The retained interval of a partition, fixed before an export starts. A later
 /// retention pass makes the export fail rather than silently move its first block.
@@ -200,7 +200,7 @@ pub(crate) fn checkpoint(
     Ok(AuditCheckpoint {
         partition: partition.clone(),
         sequence: sequence(block)?,
-        head_hash: Sha256Digest::parse(head_hash).map_err(|_| AuditStoreError::Integrity)?,
+        head_hash: Sha384Digest::parse(head_hash).map_err(|_| AuditStoreError::Integrity)?,
         last_position: u64::try_from(last_position)
             .ok()
             .and_then(|value| AuditPosition::new(value).ok())
