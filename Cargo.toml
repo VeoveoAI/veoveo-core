@@ -5,6 +5,7 @@ members = [
     "platform/audit/contract",
     "platform/http",
     "platform/installation/contract",
+    "platform/jose",
     "platform/macros",
     "platform/oauth",
     "platform/skills",
@@ -42,7 +43,6 @@ hex = "0.4.3"
 # Local `$defs` only: audit details and schema tests resolve no remote references.
 jsonschema = { version = "0.58.6", default-features = false }
 # AWS-LC provides constant-time RSA; the RustCrypto backend carries RUSTSEC-2023-0071.
-jsonwebtoken = { version = "11.0.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
 object_store = { version = "0.14.1", default-features = false, features = ["aws"] }
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
@@ -73,5 +73,6 @@ pg_query = "6.2.1"
 uuid = { version = "1.24.1", features = ["serde", "v4", "v5", "v7"] }
 zeroize = "1.9.1"
 veoveo-types = { path = "platform/types" }
+veoveo-jose = { path = "platform/jose" }
 veoveo-skills = { path = "platform/skills" }
 veoveo-store = { path = "platform/store" }

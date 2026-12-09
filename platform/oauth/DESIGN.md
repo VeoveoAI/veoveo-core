@@ -5,9 +5,9 @@
 | Standard | Profile |
 | --- | --- |
 | OAuth 2.0, RFC 6749 | Client credentials assertions; grant transport belongs to callers |
-| RFC 7523 section 3.2 | RSA JWT client authentication with equal client `iss` and `sub` |
-| JWT RFC 7519 and JWS RFC 7515 | RS256 only, public `kid`, fresh UUID `jti`, Unix timestamps |
-| jsonwebtoken 11.0.0 | Workspace-pinned Rust crypto implementation and PEM admission |
+| RFC 7523 section 3.2 | JWT client authentication with equal client `iss` and `sub` |
+| JWT RFC 7519 and JWS RFC 7515 through [`veoveo-jose`](../jose/DESIGN.md) | ML-DSA-87 only, the [cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography); `kid` is the key's RFC 7638 thumbprint, a fresh UUIDv7 `jti`, Unix timestamps |
+| RFC 9881 | The client's ML-DSA-87 private key as PKCS#8 PEM |
 
 The library signs assertions without HTTP, database or authorization dependencies.
 Owners admit credential files and token endpoints. Worker assertions take an admitted
@@ -17,7 +17,7 @@ and generate a new assertion identifier on every call. Secret results expose tex
 only through an explicit method and clear their owned text on drop.
 
 An explicit diagnostic signing method preserves the utility owner's chosen audience,
-expiration and assertion identifier. It shares the same RS256 signing implementation.
+expiration and assertion identifier. It shares the same signing implementation.
 It provides no endpoint transport policy or permission to dispatch a diagnostic assertion.
 The utility confines its public fixture key to loopback endpoints; installed owners
 provide their own private key. Public key identifiers use one admitted type.

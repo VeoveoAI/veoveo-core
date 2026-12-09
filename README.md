@@ -14,7 +14,8 @@ one revision of this repository.
 | `platform/macros` | `veoveo-macros` | The `id`, `resource_address`, `Vocabulary` and `embedded_document!` macros |
 | `platform/skills` | `veoveo-skills` | Skills a crate embeds at build time or a host loads from its configuration: bytes, SHA-256, sizes and frontmatter as JSON |
 | `platform/store` | `veoveo-store` | PostgreSQL access: the connection pool, kernel and identity migrations, process instances, singletons, change notifications, registered servers' roles and schemas, keyset pages and batched maintenance |
-| `platform/oauth` | `veoveo-oauth` | RS256 client-assertion signing |
+| `platform/jose` | `veoveo-jose` | Compact JWS signed with ML-DSA-87, RFC 7638 key thumbprints and registered-claim checks |
+| `platform/oauth` | `veoveo-oauth` | ML-DSA-87 client-assertion signing |
 | `platform/http` | `veoveo-http` | Shared HTTP admission |
 | `platform/task` | `veoveo-task` | Durable Tasks in PostgreSQL: claims, recovery, durable steps, operations parked on providers, owner reads, inputs, subscriptions and retention |
 | `platform/task/contract` | `veoveo-task-contract` | The Task vocabulary |

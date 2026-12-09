@@ -1,5 +1,5 @@
-//! Pure RSA OAuth client assertion signing. Transport and credential files belong to callers.
-use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+//! OAuth client assertions signed with ML-DSA-87, the profile's one signature algorithm.
+//! Transport and credential files belong to callers.
 use serde::Serialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 use veoveo_types::{IdMetadata, IdProfile, IdProfileSpec, IdentifierError, OAuthClientId};
@@ -32,13 +32,13 @@ impl IdProfile for KeyIds {
 }
 #[derive(Debug, thiserror::Error)]
 pub enum AssertionError {
-    #[error("invalid RSA client signing key")]
+    #[error("invalid ML-DSA-87 client signing key")]
     InvalidKey,
     #[error("invalid client assertion time")]
     InvalidTime,
     #[error("client assertion requires an HTTPS token endpoint without credentials or fragment")]
     InvalidEndpoint,
-    #[error("RSA client assertion signing failed")]
+    #[error("client assertion signing failed")]
     Signing,
 }
 
@@ -53,9 +53,11 @@ impl std::fmt::Debug for ClientAssertion {
         formatter.write_str("ClientAssertion([REDACTED])")
     }
 }
+/// Signs a client's assertions with its ML-DSA-87 key. Each assertion names the key by
+/// its RFC 7638 thumbprint.
 pub struct ClientAssertionSigner {
     key_id: ClientAssertionKeyId,
-    key: EncodingKey,
+    key: veoveo_jose::SigningKey,
 }
 #[derive(Serialize)]
 struct Claims<'a> {
@@ -68,20 +70,25 @@ struct Claims<'a> {
     jti: &'a str,
 }
 impl ClientAssertionSigner {
-    pub fn from_rsa_pem(key_id: ClientAssertionKeyId, pem: &[u8]) -> Result<Self, AssertionError> {
-        let key = EncodingKey::from_rsa_pem(pem).map_err(|_| AssertionError::InvalidKey)?;
-        Ok(Self::from_rsa_key(key_id, key))
+    /// Admit an ML-DSA-87 PKCS#8 private key in PEM.
+    pub fn from_pkcs8_pem(pem: &[u8]) -> Result<Self, AssertionError> {
+        veoveo_jose::SigningKey::from_pkcs8_pem(pem)
+            .map_err(|_| AssertionError::InvalidKey)
+            .and_then(Self::from_key)
     }
-    /// The owner supplies its already admitted RSA key; fixtures may use DER.
-    pub fn from_rsa_key(key_id: ClientAssertionKeyId, key: EncodingKey) -> Self {
-        let _ = jsonwebtoken::crypto::aws_lc::DEFAULT_PROVIDER.install_default();
-        Self { key_id, key }
+    /// The owner supplies its already admitted key.
+    pub fn from_key(key: veoveo_jose::SigningKey) -> Result<Self, AssertionError> {
+        let key_id =
+            ClientAssertionKeyId::parse(key.key_id()).map_err(|_| AssertionError::InvalidKey)?;
+        Ok(Self { key_id, key })
     }
-    pub fn public_jwk(&self) -> Result<jsonwebtoken::jwk::Jwk, AssertionError> {
-        let mut jwk = jsonwebtoken::jwk::Jwk::from_encoding_key(&self.key, Algorithm::RS256)
-            .map_err(|_| AssertionError::InvalidKey)?;
-        jwk.common.key_id = Some(self.key_id.to_string());
-        Ok(jwk)
+    /// The `kid` of every assertion: the key's RFC 7638 thumbprint.
+    pub fn key_id(&self) -> &ClientAssertionKeyId {
+        &self.key_id
+    }
+    /// The raw ML-DSA-87 public key, for the client's registered JWK.
+    pub fn public_key(&self) -> &[u8] {
+        self.key.public_key()
     }
     /// Worker assertions bind the exact canonical token endpoint and expire after 60
     /// seconds. The endpoint uses https, or http on a local host.
@@ -134,9 +141,8 @@ impl ClientAssertionSigner {
             exp: expires_at,
             jti: jwt_id,
         };
-        let mut header = Header::new(Algorithm::RS256);
-        header.kid = Some(self.key_id.to_string());
-        encode(&header, &claims, &self.key)
+        self.key
+            .sign(None, &claims)
             .map(|token| ClientAssertion(Zeroizing::new(token)))
             .map_err(|_| AssertionError::Signing)
     }
@@ -145,56 +151,36 @@ impl ClientAssertionSigner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aws_lc_rs::encoding::{AsDer, Pkcs8V1Der};
-    use base64::Engine;
 
-    /// A fresh 2048-bit RSA key as PKCS#8 PEM, generated with the same AWS-LC provider
-    /// the signer uses.
-    fn fresh_rsa_pem() -> String {
-        let key = aws_lc_rs::rsa::KeyPair::generate(aws_lc_rs::rsa::KeySize::Rsa2048).unwrap();
-        let der: Pkcs8V1Der<'static> = key.as_der().unwrap();
-        let body = base64::engine::general_purpose::STANDARD.encode(der.as_ref());
-        let lines = body
-            .as_bytes()
-            .chunks(64)
-            .map(|line| std::str::from_utf8(line).unwrap())
-            .collect::<Vec<_>>()
-            .join("\n");
-        format!("-----BEGIN PRIVATE KEY-----\n{lines}\n-----END PRIVATE KEY-----\n")
+    fn signer() -> ClientAssertionSigner {
+        let (_, pkcs8) = veoveo_jose::SigningKey::generate().unwrap();
+        ClientAssertionSigner::from_pkcs8_pem(veoveo_jose::pkcs8_pem(&pkcs8).as_bytes()).unwrap()
+    }
+
+    fn claims(signer: &ClientAssertionSigner, assertion: &ClientAssertion) -> serde_json::Value {
+        let jws = veoveo_jose::Jws::parse(assertion.expose_secret()).unwrap();
+        assert_eq!(jws.header().kid.as_deref(), Some(signer.key_id().as_str()));
+        let key = veoveo_jose::VerifyingKey::new(signer.public_key()).unwrap();
+        serde_json::Value::Object(jws.verify_claims(&key).unwrap())
     }
 
     #[test]
     fn worker_assertions_bind_client_endpoint_key_and_fresh_short_identity() {
-        let pem = fresh_rsa_pem();
-        let signer = ClientAssertionSigner::from_rsa_pem(
-            ClientAssertionKeyId::parse("worker-key").unwrap(),
-            pem.as_bytes(),
-        )
-        .unwrap();
+        let signer = signer();
+        assert_eq!(
+            signer.key_id().as_str(),
+            veoveo_jose::thumbprint(signer.public_key())
+        );
         let client = OAuthClientId::parse("worker").unwrap();
         let endpoint = url::Url::parse("https://issuer.fixture/oauth/token").unwrap();
         let first = signer.assertion(&client, &endpoint).unwrap();
         let second = signer.assertion(&client, &endpoint).unwrap();
         assert_eq!(format!("{first:?}"), "ClientAssertion([REDACTED])");
-        let header = jsonwebtoken::decode_header(first.expose_secret()).unwrap();
-        assert_eq!(header.alg, Algorithm::RS256);
-        assert_eq!(header.kid.as_deref(), Some("worker-key"));
-        let jwk = signer.public_jwk().unwrap();
-        let public = serde_json::to_value(&jwk).unwrap();
-        assert!(public.get("d").is_none());
-        let key = jsonwebtoken::DecodingKey::from_jwk(&jwk).unwrap();
-        let mut validation = jsonwebtoken::Validation::new(Algorithm::RS256);
-        validation.set_issuer(&[client.as_str()]);
-        validation.set_audience(&[endpoint.as_str()]);
-        let first =
-            jsonwebtoken::decode::<serde_json::Value>(first.expose_secret(), &key, &validation)
-                .unwrap()
-                .claims;
-        let second =
-            jsonwebtoken::decode::<serde_json::Value>(second.expose_secret(), &key, &validation)
-                .unwrap()
-                .claims;
+        let first = claims(&signer, &first);
+        let second = claims(&signer, &second);
+        assert_eq!(first["iss"], client.as_str());
         assert_eq!(first["sub"], client.as_str());
+        assert_eq!(first["aud"], endpoint.as_str());
         assert_eq!(first["nbf"], first["iat"]);
         assert_eq!(
             first["exp"].as_u64().unwrap() - first["iat"].as_u64().unwrap(),
@@ -224,15 +210,7 @@ mod tests {
                 "chosen-replay-id",
             )
             .unwrap();
-        validation.validate_exp = false;
-        validation.validate_aud = false;
-        let claims = jsonwebtoken::decode::<serde_json::Value>(
-            diagnostic.expose_secret(),
-            &key,
-            &validation,
-        )
-        .unwrap()
-        .claims;
+        let claims = claims(&signer, &diagnostic);
         assert_eq!(claims["aud"], "chosen-negative-audience");
         assert_eq!(claims["jti"], "chosen-replay-id");
         assert_eq!(claims["exp"], 20);
@@ -243,12 +221,9 @@ mod tests {
         for key_id in ["", "bad key", "bad/key"] {
             assert!(ClientAssertionKeyId::parse(key_id).is_err());
         }
-        let error = ClientAssertionSigner::from_rsa_pem(
-            ClientAssertionKeyId::parse("key").unwrap(),
-            b"private malformed key",
-        )
-        .err()
-        .unwrap();
-        assert_eq!(error.to_string(), "invalid RSA client signing key");
+        let error = ClientAssertionSigner::from_pkcs8_pem(b"private malformed key")
+            .err()
+            .unwrap();
+        assert_eq!(error.to_string(), "invalid ML-DSA-87 client signing key");
     }
 }
