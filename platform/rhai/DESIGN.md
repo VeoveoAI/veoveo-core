@@ -36,6 +36,14 @@ of an effect separate. A host can also adapt an engine whose native owner
 already installs its bindings, using the owner's signature and compilation
 interfaces without replacing its execution rules.
 
+Interpret generated binding metadata in one shared data-only reader.
+Use the same namespace, function name, public visibility and arity rules
+for engine capture and for a consumer checking a published profile. Reject
+malformed function, module or custom-type entries. Preserve the original
+metadata for native documentation, including overload signatures.
+An interpreter-free client can check the advertised host bindings. The
+engine also checks its built-ins, which need not appear in host documentation.
+
 ## Validation and admission
 
 Check source byte length before parsing. Compile for validation with

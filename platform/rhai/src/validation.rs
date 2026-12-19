@@ -1,6 +1,5 @@
 use crate::*;
 use rhai::{AST, ASTNode, Engine, Expr, FnCallExpr, OptimizationLevel, Position, Stmt};
-use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,41 +11,6 @@ pub struct Interface {
     pub(crate) calls: BTreeSet<Callable>,
     pub(crate) metadata: Value,
     strict_map_properties: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Metadata {
-    #[serde(default)]
-    functions: Vec<MetadataFunction>,
-    #[serde(default)]
-    modules: BTreeMap<String, Metadata>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct MetadataFunction {
-    name: String,
-    num_params: usize,
-    access: String,
-}
-
-fn collect_calls(namespace: &str, metadata: Metadata, calls: &mut BTreeSet<Callable>) {
-    for function in metadata.functions {
-        if function.access.eq_ignore_ascii_case("public") {
-            calls.insert(Callable {
-                namespace: namespace.to_owned(),
-                function: Function::new(function.name, function.num_params),
-            });
-        }
-    }
-    for (name, module) in metadata.modules {
-        let nested = if namespace.is_empty() {
-            name
-        } else {
-            format!("{namespace}::{name}")
-        };
-        collect_calls(&nested, module, calls);
-    }
 }
 
 impl Interface {
@@ -63,15 +27,12 @@ impl Interface {
         let native = engine
             .gen_fn_metadata_to_json(false)
             .map_err(|error| ProfileError::Metadata(error.to_string()))?;
-        let mut calls = BTreeSet::new();
-        collect_calls(
-            "",
-            serde_json::from_str(&full)
-                .map_err(|error| ProfileError::Metadata(error.to_string()))?,
-            &mut calls,
-        );
+        let full = serde_json::from_str(&full)
+            .map_err(|error| ProfileError::Metadata(error.to_string()))?;
+        let calls = binding_calls(&full)?;
         let metadata = serde_json::from_str(&native)
             .map_err(|error| ProfileError::Metadata(error.to_string()))?;
+        binding_calls(&metadata)?;
         Ok(Self {
             limits: phase.limits,
             calls,

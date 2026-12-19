@@ -1,0 +1,20 @@
+[
+  {
+    "@id": "urn:example:scope:world",
+    "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
+    "http://www.w3.org/2002/07/owl#imports": [{"@id": "urn:example:scope:domain"}, {"@id": "urn:example:scope:project"}]
+  },
+  {
+    "@id": "urn:example:instance:local-sensor",
+    "@type": ["http://www.w3.org/2002/07/owl#NamedIndividual"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "LocalSensor"}],
+    "http://www.w3.org/ns/prov#specializationOf": [{"@id": "urn:example:entity:Sensor"}],
+    "urn:example:property:observed": [{"@id": "urn:example:instance:local-reading"}]
+  },
+  {
+    "@id": "urn:example:instance:local-reading",
+    "@type": ["http://www.w3.org/2002/07/owl#NamedIndividual"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Second"}],
+    "http://www.w3.org/ns/prov#specializationOf": [{"@id": "urn:example:entity:Second"}]
+  }
+]

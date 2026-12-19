@@ -251,3 +251,52 @@ fn top_level_and_registered_method_receiver_are_distinct_from_named_entry() {
         DiagnosticStage::Static
     );
 }
+
+#[test]
+fn generated_binding_metadata_agrees_with_engine_capture() {
+    #[derive(Clone)]
+    struct FixtureType;
+
+    let phase = phase(vec![EntryPoint::ScriptBody]);
+    let mut engine = phase.engine(ImportMode::Disabled).unwrap();
+    engine.register_type_with_name::<FixtureType>("FixtureType");
+    engine.register_fn("fixture_host", || 1_i64);
+    engine.register_fn("fixture_host", |value: i64| value);
+    engine.register_fn("fixture_host", |value: bool| value);
+    let mut nested = rhai::Module::new();
+    nested.set_native_fn("read", |value: i64| Ok(value));
+    let mut outer = rhai::Module::new();
+    outer.set_sub_module("nested", nested);
+    engine.register_static_module("outer", outer.into());
+
+    let interface = Interface::capture(&phase, &engine).unwrap();
+    let published = binding_calls(interface.metadata()).unwrap();
+    assert!(published.is_subset(interface.calls()));
+    for call in [
+        Callable::global("fixture_host", 0),
+        Callable::global("fixture_host", 1),
+        Callable {
+            namespace: "outer::nested".to_owned(),
+            function: Function::new("read", 1),
+        },
+    ] {
+        assert!(published.contains(&call), "{call:?}");
+        assert!(interface.calls().contains(&call));
+    }
+    assert_eq!(
+        interface.metadata()["functions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry["name"] == "fixture_host")
+            .count(),
+        3
+    );
+    assert!(
+        interface.metadata()["customTypes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["displayName"] == "FixtureType")
+    );
+}

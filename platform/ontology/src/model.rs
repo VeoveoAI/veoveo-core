@@ -1,6 +1,6 @@
 use crate::{
-    CapabilityId, EntityId, FactId, InstanceId, LocalName, RelationshipId, ScopeId, ScopePin,
-    TypeId,
+    CapabilityId, EntityId, FactId, InstanceId, LocalName, ParticipantId, RelationshipId, ScopeId,
+    ScopePin, TypeId,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -62,6 +62,9 @@ pub struct RelationshipDeclaration {
 pub enum ParticipantReference {
     Entity(Reference<EntityId>),
     Instance(Reference<InstanceId>),
+    /// An authoring format identifies a participant by IRI without a kind.
+    /// Resolve it to exactly one visible entity or instance.
+    Identity(ParticipantId),
 }
 
 #[derive(Debug, Clone)]

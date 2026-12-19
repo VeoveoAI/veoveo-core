@@ -71,6 +71,23 @@ impl Composition {
     ) -> Result<InstanceId, CompositionError> {
         self.instance_names.resolve(&self.visible, scope, reference)
     }
+    pub fn resolve_participant(
+        &self,
+        scope: &ScopeId,
+        id: &ParticipantId,
+    ) -> Result<Participant, CompositionError> {
+        let unavailable = || CompositionError::ReferenceUnavailable(scope.clone());
+        let entity = EntityId::new(id.as_str()).map_err(|_| unavailable())?;
+        let instance = InstanceId::new(id.as_str()).map_err(|_| unavailable())?;
+        let entity = self.resolve_entity(scope, &Reference::Id(entity)).ok();
+        let instance = self.resolve_instance(scope, &Reference::Id(instance)).ok();
+        match (entity, instance) {
+            (Some(entity), None) => Ok(Participant::Entity(entity)),
+            (None, Some(instance)) => Ok(Participant::Instance(instance)),
+            (Some(_), Some(_)) => Err(CompositionError::AmbiguousParticipant(id.clone())),
+            (None, None) => Err(unavailable()),
+        }
+    }
     pub fn resolve_relationship(
         &self,
         scope: &ScopeId,
@@ -440,6 +457,7 @@ fn resolve_declarations(
         facts: BTreeMap::new(),
         requirements: BTreeSet::new(),
     };
+    let mut participant_ids = BTreeSet::new();
     for (scope, declaration) in &declarations {
         let mut aliases = BTreeSet::new();
         for definition in &declaration.types {
@@ -449,12 +467,22 @@ fn resolve_declarations(
                 .insert(scope, &definition.alias, &definition.id)?;
         }
         for definition in &declaration.entities {
+            if !participant_ids.insert(definition.id.as_str()) {
+                return Err(CompositionError::DuplicateIdentity(
+                    definition.id.to_string(),
+                ));
+            }
             alias(&mut aliases, scope, &definition.alias)?;
             composition
                 .entity_names
                 .insert(scope, &definition.alias, &definition.id)?;
         }
         for definition in &declaration.instances {
+            if !participant_ids.insert(definition.id.as_str()) {
+                return Err(CompositionError::DuplicateIdentity(
+                    definition.id.to_string(),
+                ));
+            }
             alias(&mut aliases, scope, &definition.alias)?;
             composition
                 .instance_names
@@ -626,19 +654,23 @@ fn resolve_fact(
         let role = roles.get(&assignment.role).ok_or_else(invalid)?;
         let mut participants = BTreeSet::new();
         for participant in &assignment.participants {
-            let (participant, entity) = match participant {
-                ParticipantReference::Entity(reference) if role.kind != RoleKind::Instance => {
-                    let id = composition.resolve_entity(scope, reference)?;
-                    (Participant::Entity(id.clone()), id)
+            let participant = match participant {
+                ParticipantReference::Entity(reference) => {
+                    Participant::Entity(composition.resolve_entity(scope, reference)?)
                 }
-                ParticipantReference::Instance(reference) if role.kind != RoleKind::Entity => {
-                    let id = composition.resolve_instance(scope, reference)?;
-                    let entity = composition.instances[&id].definition.entity.clone();
-                    (Participant::Instance(id), entity)
+                ParticipantReference::Instance(reference) => {
+                    Participant::Instance(composition.resolve_instance(scope, reference)?)
+                }
+                ParticipantReference::Identity(id) => composition.resolve_participant(scope, id)?,
+            };
+            let entity = match &participant {
+                Participant::Entity(id) if role.kind != RoleKind::Instance => id,
+                Participant::Instance(id) if role.kind != RoleKind::Entity => {
+                    &composition.instances[id].definition.entity
                 }
                 _ => return Err(invalid()),
             };
-            if !composition.entities[&entity]
+            if !composition.entities[entity]
                 .definition
                 .types
                 .iter()

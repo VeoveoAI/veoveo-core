@@ -1,10 +1,14 @@
 //! Bounded in-process composition of explicitly imported, pinned definitions.
 //! The host supplies authorized source bytes, authoring format and capabilities.
 mod identity;
+#[cfg(feature = "jsonld")]
+mod jsonld;
 mod model;
 mod resolve;
 
 pub use identity::*;
+#[cfg(feature = "jsonld")]
+pub use jsonld::{DefinitionGraphError, decode_definition};
 pub use model::*;
 pub use resolve::{Composition, compose};
 
@@ -48,6 +52,8 @@ pub enum CompositionError {
     ReferenceUnavailable(ScopeId),
     #[error("ambiguous alias {alias} in {scope}")]
     Ambiguous { scope: ScopeId, alias: LocalName },
+    #[error("ambiguous entity or instance identity {0}")]
+    AmbiguousParticipant(ParticipantId),
     #[error("cyclic subtype declarations")]
     SubtypeCycle,
     #[error("entity {0} has no type")]

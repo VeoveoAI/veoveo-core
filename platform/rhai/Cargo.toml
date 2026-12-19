@@ -9,7 +9,7 @@ publish.workspace = true
 [features]
 default = ["engine"]
 engine = ["dep:rhai", "dep:serde_json"]
-schema = ["dep:schemars"]
+schema = ["dep:schemars", "dep:serde_json"]
 pins = ["dep:veoveo-types"]
 receipts = ["engine", "pins", "dep:sha2"]
 

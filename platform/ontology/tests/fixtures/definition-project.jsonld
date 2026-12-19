@@ -1,0 +1,29 @@
+[
+  {
+    "@id": "urn:example:scope:project",
+    "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
+    "http://www.w3.org/2002/07/owl#imports": [{"@id": "urn:example:scope:domain"}]
+  },
+  {
+    "@id": "urn:example:class:Sensor",
+    "@type": ["http://www.w3.org/2002/07/owl#Class"],
+    "http://www.w3.org/2000/01/rdf-schema#subClassOf": [{"@id": "urn:example:class:Device"}],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Sensor"}]
+  },
+  {
+    "@id": "urn:example:entity:Sensor",
+    "@type": ["http://www.w3.org/2002/07/owl#NamedIndividual", "urn:example:class:Sensor"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "SensorEntity"}],
+    "urn:example:property:observed": [{"@id": "urn:example:entity:First"}]
+  },
+  {
+    "@id": "urn:example:entity:First",
+    "@type": ["http://www.w3.org/2002/07/owl#NamedIndividual", "urn:example:class:Reading"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "First"}]
+  },
+  {
+    "@id": "urn:example:entity:Second",
+    "@type": ["http://www.w3.org/2002/07/owl#NamedIndividual", "urn:example:class:Reading"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Second"}]
+  }
+]

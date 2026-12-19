@@ -42,6 +42,7 @@ iri_identity!(
     TypeId,
     EntityId,
     InstanceId,
+    ParticipantId,
     RelationshipId,
     FactId,
     CapabilityId

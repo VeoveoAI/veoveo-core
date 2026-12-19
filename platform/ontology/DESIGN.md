@@ -11,7 +11,10 @@ typed declarations and supplies the capabilities available for this use.
 Use absolute [IRIs](https://www.rfc-editor.org/rfc/rfc3987) for terms.
 Compare expanded identifiers, never labels. A type, an entity of that type,
 a source revision and a local instance have distinct types in the interface.
-Two instances may share a type. A local alias does not create a new type.
+Two instances may share a type. Entity and instance identifiers cannot collide
+anywhere in the admitted dependency closure. Separate scopes may use the
+same local name for distinct identifiers. A local alias does not create a new
+type.
 A declaration includes its source identity and the defining scope. The
 consumer supplies a stable authority for installation-local identifiers.
 
@@ -23,6 +26,55 @@ Preserve contributor identities when the source was composed. Do not resolve
 a branch, network location or current revision in the library.
 Let the host decode declarations from the checked bytes. Do not accept
 an unrelated decoded declaration alongside a caller-asserted digest.
+
+## Reading a definition graph
+
+The optional `jsonld` feature accepts a small profile of
+[expanded JSON-LD 1.1](https://www.w3.org/TR/json-ld11/#expanded-document-form).
+Use an array of explicitly identified nodes, absolute IRIs, arrays for
+properties, and `@id` references. Require a unique identifier for each
+node and reject duplicate object keys. There is no context processing,
+network resolution, blank node allocation or arbitrary code evaluation.
+Reject out-of-profile constructs and unsupported semantic statements. The OWL,
+RDF and RDFS structural namespaces are reserved. An author cannot redefine
+an unsupported structural predicate as an ordinary relationship.
+An application that needs a more expressive format can supply its own
+decoder to the same composition API.
+
+- One [OWL ontology](https://www.w3.org/TR/owl2-mapping-to-rdf/) names
+  the scope. Its `owl:imports` references identify directly imported
+  scopes. Resolve each against the host's supplied exact pins, never a
+  URL fetch. Use [dcterms:requires](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#requires)
+  on the ontology to name required capabilities.
+- A class uses `owl:Class` or `rdfs:Class` and optional
+  [rdfs:subClassOf](https://www.w3.org/TR/rdf-schema/#ch_subclassof).
+  Use one [skos:notation](https://www.w3.org/TR/skos-reference/#notations)
+  string as each declaration's local name. A notation cannot override
+  an identifier. Use the same naming rule for properties and individuals.
+- A named individual with one or more declared classes denotes an entity.
+  A named individual with one
+  [prov:specializationOf](https://www.w3.org/TR/prov-o/#specializationOf)
+  reference denotes a local instance of that entity. The instance uses
+  its entity's types. Give distinct instances distinct identifiers.
+- An `owl:ObjectProperty` with one `rdfs:domain` and one `rdfs:range`
+  defines a binary relationship. Its `subject` and `object` roles each
+  have exactly one participant per fact. An additional
+  `owl:FunctionalProperty` type makes the subject a key. An
+  `owl:InverseFunctionalProperty` type makes the object a key. A property
+  assertion on an individual supplies a directed fact. Resolve each
+  participant to exactly one visible entity or instance. Reject ambiguous
+  identities. Derive its fact identifier from the SHA-384 digest of the
+  UTF-8 JSON array of scope, subject, predicate and object IRIs in that
+  order, serialized without whitespace. Use the digest spelling in the
+  [identifier convention](../../docs/CONVENTIONS.md#identifiers-times-and-digests).
+  Reordering declarations must preserve fact identity.
+
+Admission checks the complete selected inputs under these local rules.
+For example, two different objects for a functional property are a
+conflict. Do not merge them or assume
+that missing statements established absence outside the supplied graph.
+The owner keeps the source bytes and bindings. The profile does not
+interpret a relationship as a native effect.
 
 ## Resolution
 

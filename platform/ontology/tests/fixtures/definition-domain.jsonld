@@ -1,0 +1,24 @@
+[
+  {
+    "@id": "urn:example:scope:domain",
+    "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
+    "http://purl.org/dc/terms/requires": [{"@id": "urn:example:capability:measure"}]
+  },
+  {
+    "@id": "urn:example:class:Device",
+    "@type": ["http://www.w3.org/2002/07/owl#Class"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Device"}]
+  },
+  {
+    "@id": "urn:example:class:Reading",
+    "@type": ["http://www.w3.org/2000/01/rdf-schema#Class"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Reading"}]
+  },
+  {
+    "@id": "urn:example:property:observed",
+    "@type": ["http://www.w3.org/2002/07/owl#ObjectProperty", "http://www.w3.org/2002/07/owl#FunctionalProperty", "http://www.w3.org/2002/07/owl#InverseFunctionalProperty"],
+    "http://www.w3.org/2004/02/skos/core#notation": [{"@value": "Observed"}],
+    "http://www.w3.org/2000/01/rdf-schema#domain": [{"@id": "urn:example:class:Device"}],
+    "http://www.w3.org/2000/01/rdf-schema#range": [{"@id": "urn:example:class:Reading"}]
+  }
+]
