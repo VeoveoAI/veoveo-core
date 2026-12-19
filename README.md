@@ -16,6 +16,8 @@ one revision of this repository.
 | `platform/store` | `veoveo-store` | PostgreSQL access: the connection pool, kernel and identity migrations, process instances, singletons, change notifications, registered servers' roles and schemas, keyset pages and batched maintenance |
 | `platform/jose` | `veoveo-jose` | Compact JWS signed with ML-DSA-87, RFC 7638 key thumbprints and registered-claim checks |
 | `platform/oauth` | `veoveo-oauth` | ML-DSA-87 client-assertion signing |
+| `platform/ontology` | `veoveo-ontology` | Scoped definition composition, checked source pins and resolved typed declarations |
+| `platform/rhai` | `veoveo-rhai` | Embedded Rhai profiles, bounded engines, source validation and pinned module composition |
 | `platform/http` | `veoveo-http` | Shared HTTP admission |
 | `platform/task` | `veoveo-task` | Durable Tasks in PostgreSQL: claims, recovery, durable steps, operations parked on providers, owner reads, inputs, subscriptions and retention |
 | `platform/task/contract` | `veoveo-task-contract` | The Task vocabulary |

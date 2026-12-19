@@ -8,6 +8,8 @@ members = [
     "platform/jose",
     "platform/macros",
     "platform/oauth",
+    "platform/ontology",
+    "platform/rhai",
     "platform/skills",
     "platform/store",
     "platform/task",
@@ -47,6 +49,7 @@ object_store = { version = "0.14.1", default-features = false, features = ["aws"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
 reqwest = { version = "0.13.5", default-features = false }
+rhai = { version = "1.27.0", default-features = false, features = ["std", "sync", "no_time", "serde", "internals", "metadata"] }
 schemars = "1.2.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_path_to_error = "0.1.20"
